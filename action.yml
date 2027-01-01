@@ -1,5 +1,5 @@
 name: "EU AI Act Evidence Gate"
-description: "Scan PRs for Annex III risk drift and Article 50 gaps, ingest AI-BOM/evals, emit Annex IV drafts, update PR comments, and append tamper-evident audit ledger entries."
+description: "Scan PRs for EU AI Act Annex III drift & Art. 50 gaps, emit SARIF, Annex IV drafts, and hash-chained audit ledgers."
 author: "Mohan Sha"
 branding:
   icon: "shield"
