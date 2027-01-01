@@ -1,0 +1,141 @@
+name: "EU AI Act Evidence Gate"
+description: "Scan PRs for Annex III risk drift and Article 50 gaps, ingest AI-BOM/evals, emit Annex IV drafts, update PR comments, and append tamper-evident audit ledger entries."
+author: "Mohan Sha"
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Repository path to scan"
+    required: false
+    default: "."
+  config:
+    description: "Path to ai-act.config.json"
+    required: false
+    default: "ai-act.config.json"
+  rules-file:
+    description: "Optional path to a custom JSON rule pack (fails if specified and missing)"
+    required: false
+    default: ""
+  presets:
+    description: "Optional comma-separated industry rule presets (hr, fintech-credit, healthcare)"
+    required: false
+    default: ""
+  frameworks:
+    description: "Optional comma-separated indicative control frameworks (iso42001, nist-ai-rmf, all)"
+    required: false
+    default: ""
+  diff-base:
+    description: "Optional git ref to scan only changed files (e.g. origin/main)"
+    required: false
+    default: ""
+  exclude:
+    description: "Comma-separated relative path prefixes to skip"
+    required: false
+    default: "tests/,examples/"
+  aibom:
+    description: "Optional CycloneDX AI-BOM JSON file to ingest"
+    required: false
+    default: ""
+  eval-report:
+    description: "Optional Promptfoo or DeepEval JSON report to ingest"
+    required: false
+    default: ""
+  fail-on:
+    description: "Severity threshold to fail the check (never, note, warning, error)"
+    required: false
+    default: "error"
+  sarif-output:
+    description: "Output path for SARIF 2.1.0 report"
+    required: false
+    default: "ai-act-results.sarif"
+  evidence-ledger:
+    description: "Optional JSONL path to append a hash-chained evidence record"
+    required: false
+    default: ".ai-act-evidence/ledger.jsonl"
+  annex-iv-output:
+    description: "Optional output path for draft Annex IV Markdown file"
+    required: false
+    default: ""
+  post-pr-comment:
+    description: "Set to 'true' to create/update a single marked comment on the PR"
+    required: false
+    default: "false"
+
+outputs:
+  sarif-file:
+    description: "Generated SARIF 2.1.0 file path"
+    value: ${{ steps.scan.outputs.sarif-file }}
+  exit-code:
+    description: "CLI exit code"
+    value: ${{ steps.scan.outputs.exit-code }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Run ai-act-gate scan
+      id: scan
+      shell: bash
+      env:
+        PYTHONPATH: "${{ github.action_path }}/src"
+      run: |
+        set +e
+        args=(scan "${{ inputs.path }}" --fail-on "${{ inputs.fail-on }}" --sarif-output "${{ inputs.sarif-output }}" --markdown-output "ai-act-report.md")
+        if [ -n "${{ inputs.config }}" ] && [ -f "${{ inputs.config }}" ]; then
+          args+=(--config "${{ inputs.config }}")
+        fi
+        if [ -n "${{ inputs.rules-file }}" ]; then
+          args+=(--rules-file "${{ inputs.rules-file }}")
+        fi
+        if [ -n "${{ inputs.presets }}" ]; then
+          args+=(--preset "${{ inputs.presets }}")
+        fi
+        if [ -n "${{ inputs.frameworks }}" ]; then
+          args+=(--framework "${{ inputs.frameworks }}")
+        fi
+        if [ -n "${{ inputs.diff-base }}" ]; then
+          args+=(--diff-base "${{ inputs.diff-base }}")
+        fi
+        if [ -n "${{ inputs.exclude }}" ]; then
+          args+=(--exclude "${{ inputs.exclude }}")
+        fi
+        if [ -n "${{ inputs.aibom }}" ] && [ -f "${{ inputs.aibom }}" ]; then
+          args+=(--aibom "${{ inputs.aibom }}")
+        fi
+        if [ -n "${{ inputs.eval-report }}" ] && [ -f "${{ inputs.eval-report }}" ]; then
+          args+=(--eval-report "${{ inputs.eval-report }}")
+        fi
+        if [ -n "${{ inputs.evidence-ledger }}" ]; then
+          args+=(--evidence-ledger "${{ inputs.evidence-ledger }}")
+        fi
+        python3 -m ai_act_gate "${args[@]}"
+        code=$?
+
+        if [ -n "${{ inputs.annex-iv-output }}" ]; then
+          annex_args=(annex-iv "${{ inputs.path }}" --output "${{ inputs.annex-iv-output }}")
+          [ -n "${{ inputs.config }}" ] && [ -f "${{ inputs.config }}" ] && annex_args+=(--config "${{ inputs.config }}")
+          [ -n "${{ inputs.rules-file }}" ] && annex_args+=(--rules-file "${{ inputs.rules-file }}")
+          [ -n "${{ inputs.presets }}" ] && annex_args+=(--preset "${{ inputs.presets }}")
+          [ -n "${{ inputs.frameworks }}" ] && annex_args+=(--framework "${{ inputs.frameworks }}")
+          [ -n "${{ inputs.exclude }}" ] && annex_args+=(--exclude "${{ inputs.exclude }}")
+          [ -n "${{ inputs.aibom }}" ] && [ -f "${{ inputs.aibom }}" ] && annex_args+=(--aibom "${{ inputs.aibom }}")
+          [ -n "${{ inputs.eval-report }}" ] && [ -f "${{ inputs.eval-report }}" ] && annex_args+=(--eval-report "${{ inputs.eval-report }}")
+          [ -n "${{ inputs.evidence-ledger }}" ] && [ -f "${{ inputs.evidence-ledger }}" ] && annex_args+=(--evidence-ledger "${{ inputs.evidence-ledger }}")
+          python3 -m ai_act_gate "${annex_args[@]}"
+        fi
+
+        if [ -f "ai-act-report.md" ] && [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+          cat ai-act-report.md >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+        if [ "${{ inputs.post-pr-comment }}" = "true" ] && [ -f "ai-act-report.md" ] && [ "${{ github.event_name }}" = "pull_request" ]; then
+          python3 -m ai_act_gate pr-comment \
+            --repo "${{ github.repository }}" \
+            --pr "${{ github.event.pull_request.number }}" \
+            --body-file "ai-act-report.md"
+        fi
+
+        echo "sarif-file=${{ inputs.sarif-output }}" >> "$GITHUB_OUTPUT"
+        echo "exit-code=$code" >> "$GITHUB_OUTPUT"
+        exit $code

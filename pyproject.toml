@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ai-act-gate"
+version = "0.4.0"
+description = "EU AI Act evidence-as-code CLI and GitHub Action for Annex III risk drift, Article 50 transparency checks, SARIF scanning, and tamper-evident audit bundles."
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+authors = [{name = "Mohan Sha", email = "mohansha@outlook.com"}]
+keywords = ["eu-ai-act", "compliance", "ai-governance", "sarif", "github-action"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: Apache Software License",
+  "Programming Language :: Python :: 3",
+  "Topic :: Software Development :: Quality Assurance",
+]
+
+[project.scripts]
+ai-act-gate = "ai_act_gate.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+ai_act_gate = ["presets/*.json"]

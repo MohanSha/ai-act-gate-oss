@@ -1,0 +1,57 @@
+{
+  "schemaVersion": "1.0",
+  "packName": "preset-hr",
+  "description": "HR, recruiting, and workforce-analytics EU AI Act checks.",
+  "rules": [
+    {
+      "id": "PRESET-HR-001",
+      "title": "HR preset: interview emotion or sentiment scoring",
+      "article": "Annex III (4) / Article 5",
+      "severity": "warning",
+      "category": "annex-iii",
+      "description": "Flags automated interview emotion, tone, or affect scoring that may trigger Article 5 workplace prohibitions or Annex III (4) obligations.",
+      "remediation": "Confirm with counsel that no prohibited workplace emotion recognition is performed and attach human oversight documentation.",
+      "pattern": "(?<![A-Za-z0-9])(interview[_\\s-]?(?:emotion|sentiment|affect)|candidate[_\\s-]?(?:emotion|sentiment)|video[_\\s-]?interview[_\\s-]?scor(?:e|ing))",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "employment",
+      "controls": {
+        "iso42001": ["A.5.4", "A.5.5", "A.9.2"],
+        "nist-ai-rmf": ["GOVERN 1.2", "MAP 5.1", "MEASURE 2.11"]
+      }
+    },
+    {
+      "id": "PRESET-HR-002",
+      "title": "HR preset: employee productivity or attrition risk scoring",
+      "article": "Annex III (4)",
+      "severity": "warning",
+      "category": "annex-iii",
+      "description": "Flags automated worker monitoring, productivity grading, or attrition-risk scoring indicators.",
+      "remediation": "Declare 'employment' in approvedCategories, document notice/oversight measures, and record bias evaluation evidence.",
+      "pattern": "(?<![A-Za-z0-9])(employee[_\\s-]?(?:attrition|churn|risk)[_\\s-]?scor(?:e|ing)|worker[_\\s-]?productivity[_\\s-]?scor(?:e|ing)|performance[_\\s-]?ranking[_\\s-]?model)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "employment",
+      "controls": {
+        "iso42001": ["A.5.4", "A.6.2.4", "A.9.3"],
+        "nist-ai-rmf": ["MAP 1.1", "MAP 5.1", "MEASURE 2.11"]
+      }
+    },
+    {
+      "id": "PRESET-HR-003",
+      "title": "HR preset: automated termination or layoff recommendation",
+      "article": "Annex III (4) / Article 14",
+      "severity": "error",
+      "category": "annex-iii",
+      "description": "Flags automated firing, layoff selection, or termination decision helpers requiring explicit human-in-the-loop controls and legal sign-off.",
+      "remediation": "Ensure employment termination decisions remain human-controlled with documented appeal workflows or obtain a time-boxed waiver with legal sign-off.",
+      "pattern": "(?<![A-Za-z0-9])(auto[_\\s-]?(?:terminate|layoff|dismiss)[_\\s-]?employee|automated[_\\s-]?(?:termination|layoff)[_\\s-]?decision|layoff[_\\s-]?ranking)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "controls": {
+        "iso42001": ["A.5.4", "A.9.2", "A.9.3"],
+        "nist-ai-rmf": ["MAP 3.5", "MAP 5.1", "MANAGE 1.3"]
+      }
+    }
+  ]
+}

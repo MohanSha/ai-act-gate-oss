@@ -1,0 +1,8 @@
+{
+  "test_results": [
+    {"name": "bias_check_eu", "success": true},
+    {"name": "hallucination_guard", "success": true},
+    {"name": "pii_redaction", "success": true},
+    {"name": "disclosure_copy", "success": false}
+  ]
+}

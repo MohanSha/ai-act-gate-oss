@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0",
+  "packName": "preset-fintech-credit",
+  "description": "Creditworthiness, lending, and insurance underwriting EU AI Act checks.",
+  "rules": [
+    {
+      "id": "PRESET-FIN-001",
+      "title": "FinTech preset: automated lending or credit denial",
+      "article": "Annex III (5b) / Article 14",
+      "severity": "warning",
+      "category": "annex-iii",
+      "description": "Flags automated loan or credit denial helpers that may require documented human oversight and adverse-action explanations.",
+      "remediation": "Route adverse credit decisions through human review, preserve decision rationale logs, and attach fairness eval evidence.",
+      "pattern": "(?<![A-Za-z0-9])(auto[_\\s-]?reject[_\\s-]?loan|instant[_\\s-]?credit[_\\s-]?denial|auto[_\\s-]?deny[_\\s-]?application)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "credit-scoring",
+      "controls": {
+        "iso42001": ["A.5.4", "A.6.2.4", "A.9.3"],
+        "nist-ai-rmf": ["MAP 3.5", "MEASURE 2.11", "MANAGE 1.3"]
+      }
+    },
+    {
+      "id": "PRESET-FIN-002",
+      "title": "FinTech preset: protected-attribute proxy feature in scoring",
+      "article": "Annex III (5b) / Article 10",
+      "severity": "warning",
+      "category": "annex-iii",
+      "description": "Flags proxy features (e.g., postal-code risk tiers or demographic proxies) referenced in lending or insurance scoring logic.",
+      "remediation": "Review feature lineage under Article 10 data governance and record disparate-impact testing.",
+      "pattern": "(?<![A-Za-z0-9])(zip[_\\s-]?code[_\\s-]?risk[_\\s-]?weight|postal[_\\s-]?code[_\\s-]?multiplier|demographic[_\\s-]?proxy[_\\s-]?score|redline[_\\s-]?tier)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "credit-scoring",
+      "controls": {
+        "iso42001": ["A.5.4", "A.7.2", "A.7.4"],
+        "nist-ai-rmf": ["MAP 5.1", "MEASURE 2.11"]
+      }
+    },
+    {
+      "id": "PRESET-FIN-003",
+      "title": "FinTech preset: automated credit limit or adverse action trigger",
+      "article": "Annex III (5b) / Article 14",
+      "severity": "note",
+      "category": "annex-iii",
+      "description": "Flags automated credit-limit reductions or adverse-action triggers for traceability and customer-notice review.",
+      "remediation": "Document appeal rights and keep model version provenance linked in the evidence ledger.",
+      "pattern": "(?<![A-Za-z0-9])(auto[_\\s-]?credit[_\\s-]?limit[_\\s-]?cut|adverse[_\\s-]?action[_\\s-]?model|underwriting[_\\s-]?auto[_\\s-]?decline)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "credit-scoring",
+      "controls": {
+        "iso42001": ["A.6.2.7", "A.8.2"],
+        "nist-ai-rmf": ["GOVERN 1.4", "MEASURE 2.8", "MANAGE 4.1"]
+      }
+    }
+  ]
+}

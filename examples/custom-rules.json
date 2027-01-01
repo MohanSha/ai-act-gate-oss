@@ -1,0 +1,32 @@
+{
+  "schemaVersion": "1.0",
+  "packName": "example-org-policy",
+  "rules": [
+    {
+      "id": "ORG-FIN-001",
+      "title": "Automated lending denial without human oversight hook",
+      "article": "Annex III (5b) / Article 14",
+      "severity": "warning",
+      "category": "annex-iii",
+      "description": "Flags hard-coded automated loan or credit denial helpers that may require documented human review.",
+      "remediation": "Route adverse decisions through a human reviewer queue and record oversight criteria.",
+      "pattern": "\\b(auto_reject_loan|instant_credit_denial|auto_deny_application)\\b",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "credit-scoring",
+      "extensions": [".py", ".js", ".ts"]
+    },
+    {
+      "id": "ORG-HR-002",
+      "title": "Candidate score persisted without retention policy marker",
+      "article": "Internal Governance / Annex III (4)",
+      "severity": "note",
+      "category": "custom",
+      "description": "Flags resume-scoring prompts or fields so data-protection owners can confirm retention limits.",
+      "remediation": "Document retention duration and candidate notice wording with your DPO.",
+      "pattern": "score this job applicant",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02"
+    }
+  ]
+}

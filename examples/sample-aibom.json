@@ -1,0 +1,16 @@
+{
+  "bomFormat": "CycloneDX",
+  "specVersion": "1.6",
+  "components": [
+    {
+      "type": "machine-learning-model",
+      "name": "gpt-4.1",
+      "version": "2025-04-14"
+    },
+    {
+      "type": "library",
+      "name": "openai",
+      "version": "1.58.0"
+    }
+  ]
+}

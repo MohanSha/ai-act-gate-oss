@@ -1,0 +1,88 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run unit tests
+        env:
+          PYTHONPATH: src
+        run: python3 -m unittest discover -s tests -v
+      - name: Self-scan sample fixture, presets, waivers, Annex IV draft, and rollup trend diff
+        env:
+          PYTHONPATH: src
+        run: |
+          python3 -m ai_act_gate scan examples/sample-app \
+            --config examples/ai-act.config.json \
+            --preset hr,fintech-credit \
+            --framework iso42001,nist-ai-rmf \
+            --rules-file examples/custom-rules.json \
+            --aibom examples/sample-aibom.json \
+            --eval-report examples/sample-promptfoo.json \
+            --as-of 2026-12-31 \
+            --fail-on never \
+            --format json \
+            --sarif-output sample.sarif \
+            --evidence-ledger /tmp/sample-ledger.jsonl \
+            > /tmp/sample-scan.json
+          python3 -m ai_act_gate scan examples/sample-app \
+            --config examples/ai-act.waivers.config.json \
+            --preset hr \
+            --framework iso42001,nist-ai-rmf \
+            --rules-file examples/custom-rules.json \
+            --aibom examples/sample-aibom.json \
+            --eval-report examples/sample-promptfoo.json \
+            --as-of 2026-12-31 \
+            --fail-on never \
+            --format json \
+            > /tmp/sample-waived-scan.json
+          python3 -m ai_act_gate verify /tmp/sample-ledger.jsonl
+          python3 -m ai_act_gate annex-iv examples/sample-app \
+            --config examples/ai-act.waivers.config.json \
+            --preset hr \
+            --framework iso42001,nist-ai-rmf \
+            --rules-file examples/custom-rules.json \
+            --aibom examples/sample-aibom.json \
+            --eval-report examples/sample-promptfoo.json \
+            --as-of 2026-12-31 \
+            --evidence-ledger /tmp/sample-ledger.jsonl \
+            --output /tmp/annex-iv-draft.md
+          python3 -m ai_act_gate annex-iv examples/sample-app \
+            --config examples/ai-act.config.json \
+            --preset hr \
+            --framework iso42001,nist-ai-rmf \
+            --rules-file examples/custom-rules.json \
+            --aibom examples/sample-aibom.json \
+            --eval-report examples/sample-deepeval.json \
+            --as-of 2026-12-31 \
+            --evidence-ledger /tmp/sample-ledger.jsonl \
+            --format json \
+            --output /tmp/annex-iv-draft.json
+          python3 -m ai_act_gate rollup \
+            /tmp/sample-scan.json \
+            /tmp/annex-iv-draft.json \
+            /tmp/sample-ledger.jsonl \
+            --title "CI Baseline Portfolio" \
+            --json-output /tmp/rollup-baseline.json
+          python3 -m ai_act_gate rollup \
+            /tmp/sample-waived-scan.json \
+            /tmp/annex-iv-draft.json \
+            /tmp/sample-ledger.jsonl \
+            --baseline /tmp/rollup-baseline.json \
+            --title "CI Sample Portfolio Readiness" \
+            --html-output /tmp/rollup-dashboard.html \
+            --markdown-output /tmp/rollup-dashboard.md \
+            --json-output /tmp/rollup-dashboard.json
+          test -s /tmp/annex-iv-draft.md
+          test -s /tmp/rollup-dashboard.html
+          test -s /tmp/rollup-dashboard.md
+          test -s /tmp/rollup-dashboard.json

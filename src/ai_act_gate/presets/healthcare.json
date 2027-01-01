@@ -1,0 +1,58 @@
+{
+  "schemaVersion": "1.0",
+  "packName": "preset-healthcare",
+  "description": "Clinical triage, diagnostic support, and patient-risk EU AI Act checks.",
+  "rules": [
+    {
+      "id": "PRESET-HC-001",
+      "title": "Healthcare preset: automated symptom triage or acuity routing",
+      "article": "Annex III / Annex I",
+      "severity": "warning",
+      "category": "annex-iii",
+      "description": "Flags automated patient triage or acuity-scoring logic that may fall under Annex III or Annex I medical-device obligations.",
+      "remediation": "Confirm regulatory classification with clinical/legal counsel and attach clinical validation evidence.",
+      "pattern": "(?<![A-Za-z0-9])(symptom[_\\s-]?triage[_\\s-]?score|acuity[_\\s-]?level[_\\s-]?model|auto[_\\s-]?triage[_\\s-]?patient)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "healthcare",
+      "controls": {
+        "iso42001": ["A.5.4", "A.6.2.4", "A.6.2.6"],
+        "nist-ai-rmf": ["MAP 1.1", "MEASURE 2.5", "MEASURE 2.6"]
+      }
+    },
+    {
+      "id": "PRESET-HC-002",
+      "title": "Healthcare preset: automated diagnosis or treatment recommendation",
+      "article": "Annex III / Annex I",
+      "severity": "warning",
+      "category": "annex-iii",
+      "description": "Flags automated diagnostic or treatment-plan recommendation pathways requiring clinician oversight.",
+      "remediation": "Document clinician-in-the-loop verification steps, intended-use disclaimers, and Annex I/IV documentation.",
+      "pattern": "(?<![A-Za-z0-9])(auto[_\\s-]?diagnos(?:e|is)|treatment[_\\s-]?plan[_\\s-]?generator|medication[_\\s-]?dosage[_\\s-]?model)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "healthcare",
+      "controls": {
+        "iso42001": ["A.5.4", "A.6.2.4", "A.8.2"],
+        "nist-ai-rmf": ["MAP 3.5", "MEASURE 2.5", "MEASURE 2.6"]
+      }
+    },
+    {
+      "id": "PRESET-HC-003",
+      "title": "Healthcare preset: patient risk or readmission predictor",
+      "article": "Annex III / Article 15",
+      "severity": "note",
+      "category": "annex-iii",
+      "description": "Flags patient readmission or mortality/risk prediction models for accuracy, calibration, and robustness tracking.",
+      "remediation": "Link clinical subgroup evaluation metrics and post-market monitoring plans.",
+      "pattern": "(?<![A-Za-z0-9])(readmission[_\\s-]?risk[_\\s-]?model|patient[_\\s-]?mortality[_\\s-]?score|sepsis[_\\s-]?alert[_\\s-]?model)",
+      "caseInsensitive": true,
+      "deadline": "2027-12-02",
+      "approvedCategory": "healthcare",
+      "controls": {
+        "iso42001": ["A.6.2.4", "A.6.2.6"],
+        "nist-ai-rmf": ["MEASURE 2.5", "MEASURE 2.11", "MANAGE 4.1"]
+      }
+    }
+  ]
+}

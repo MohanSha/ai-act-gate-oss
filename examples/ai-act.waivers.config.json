@@ -1,0 +1,33 @@
+{
+  "schemaVersion": "1.0",
+  "system": {
+    "name": "Example Recruitment Assistant",
+    "owner": "platform-team",
+    "role": "provider",
+    "euMarket": true,
+    "riskTier": "limited",
+    "annexIIICategories": [],
+    "article50": {
+      "userFacingChatbot": true,
+      "generatesSyntheticMedia": false,
+      "disclosureConfirmed": false
+    }
+  },
+  "models": [
+    {
+      "name": "example-llm-model",
+      "provider": "openai",
+      "purpose": "candidate-summary"
+    }
+  ],
+  "approvedCategories": [],
+  "waivers": [
+    {
+      "ruleId": "ORG-HR-002",
+      "path": "app.py",
+      "reason": "Retention notice update scheduled in Q1 privacy sprint.",
+      "approver": "dpo@example.com",
+      "expiresAt": "2027-06-30"
+    }
+  ]
+}
