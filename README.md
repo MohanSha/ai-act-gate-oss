@@ -2,6 +2,8 @@
 
 **EU AI Act evidence-as-code CLI and GitHub Action.**
 
+Available on **[GitHub Marketplace](https://github.com/marketplace/actions/eu-ai-act-evidence-gate)** (`uses: MohanSha/ai-act-gate-oss@v0.4.0`).
+
 `ai-act-gate` scans repositories and pull request diffs for EU AI Act risk drift, Article 50 transparency gaps (including a lightweight UI widget disclosure check for `.html`, `.jsx`, `.tsx`, `.vue`, and `.svelte`), and AI SDK inventory—supporting **industry rule presets** (`hr`, `fintech-credit`, `healthcare`), **custom JSON rule packs**, **indicative ISO/IEC 42001 & NIST AI RMF control mappings**, **time-boxed manifest waivers**, ingesting **CycloneDX AI-BOMs** and **Promptfoo/DeepEval** eval reports, emitting **SARIF 2.1.0**, updating a **single PR comment**, generating **Annex IV technical-file drafts**, rolling up **multi-repo executive/DPO readiness dashboards with baseline trend diffs**, and appending to a **tamper-evident SHA-256 hash-chained evidence ledger** (with optional HMAC-SHA256 signing).
 
 Zero third-party Python dependencies. Runs in seconds in CI or locally.
