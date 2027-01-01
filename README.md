@@ -2,7 +2,11 @@
 
 **EU AI Act evidence-as-code CLI and GitHub Action.**
 
-Available on **[GitHub Marketplace](https://github.com/marketplace/actions/eu-ai-act-evidence-gate)** (`uses: MohanSha/ai-act-gate-oss@v0.4.0`).
+Available on **[GitHub Marketplace](https://github.com/marketplace/actions/eu-ai-act-evidence-gate)** (`uses: MohanSha/ai-act-gate-oss@v0.5.0`).
+
+- **Demo & overview (20s video):** https://aigate.mohansha.com
+- **Live sample scorecard:** https://aigate.mohansha.com/demo-dashboard
+- **Printable 1-page CTO/DPO summary:** https://aigate.mohansha.com/one-pager
 
 `ai-act-gate` scans repositories and pull request diffs for EU AI Act risk drift, Article 50 transparency gaps (including a lightweight UI widget disclosure check for `.html`, `.jsx`, `.tsx`, `.vue`, and `.svelte`), and AI SDK inventory—supporting **industry rule presets** (`hr`, `fintech-credit`, `healthcare`), **custom JSON rule packs**, **indicative ISO/IEC 42001 & NIST AI RMF control mappings**, **time-boxed manifest waivers**, ingesting **CycloneDX AI-BOMs** and **Promptfoo/DeepEval** eval reports, emitting **SARIF 2.1.0**, updating a **single PR comment**, generating **Annex IV technical-file drafts**, rolling up **multi-repo executive/DPO readiness dashboards with baseline trend diffs**, and appending to a **tamper-evident SHA-256 hash-chained evidence ledger** (with optional HMAC-SHA256 signing).
 
@@ -65,7 +69,30 @@ PYTHONPATH=src python3 -m ai_act_gate rollup \
   --html-output reports/portfolio-dashboard.html \
   --markdown-output reports/portfolio-dashboard.md \
   --json-output reports/portfolio-rollup.json
+
+# 6. Generate a self-contained SVG evidence badge (never claims legal compliance)
+PYTHONPATH=src python3 -m ai_act_gate badge \
+  --scan-json reports/repo-a-scan.json \
+  --ledger .ai-act-evidence/ledger.jsonl \
+  --output .ai-act-evidence/badge.svg
 ```
+
+### Evidence badge (`ai-act-gate badge`)
+
+Generate a self-contained, accessible shields-style SVG pill (`flat` or `flat-square`, zero external fonts/URLs/scripts) from `--scan-json`, `--ledger`, or both:
+
+- Verified ledger only → `ledger verified (N)` (green)
+- `0` errors, `0` warnings → `0 errors · ledger verified` or `0 errors · ready` (green)
+- Warnings only → `review` or `review · ledger verified` (amber)
+- Errors or tampered ledger → `action required · N err` or `ledger tampered` (red)
+
+Commit or publish the SVG and embed it in your README:
+
+```markdown
+![EU AI Act Evidence](.ai-act-evidence/badge.svg)
+```
+
+> *Badges report automated engineering evidence status only — never legal compliance or certification.*
 
 To sign ledger entries in CI, set `AI_ACT_SIGNING_KEY` (or pass `--signing-key-env`).
 
@@ -131,7 +158,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           fetch-depth: 0
-      - uses: MohanSha/ai-act-gate-oss@main
+      - uses: MohanSha/ai-act-gate-oss@v0.5.0
         with:
           config: ai-act.config.json
           presets: hr,fintech-credit
@@ -141,6 +168,7 @@ jobs:
           aibom: bom.json
           eval-report: promptfoo-results.json
           annex-iv-output: annex-iv-draft.md
+          badge-output: .ai-act-evidence/badge.svg
           post-pr-comment: "true"
           fail-on: error
         env:

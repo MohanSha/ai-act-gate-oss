@@ -58,6 +58,10 @@ inputs:
     description: "Optional output path for draft Annex IV Markdown file"
     required: false
     default: ""
+  badge-output:
+    description: "Optional output path for a self-contained SVG evidence badge"
+    required: false
+    default: ""
   post-pr-comment:
     description: "Set to 'true' to create/update a single marked comment on the PR"
     required: false
@@ -109,8 +113,18 @@ runs:
         if [ -n "${{ inputs.evidence-ledger }}" ]; then
           args+=(--evidence-ledger "${{ inputs.evidence-ledger }}")
         fi
+        if [ -n "${{ inputs.badge-output }}" ]; then
+          args+=(--json-output "ai-act-scan.json")
+        fi
         python3 -m ai_act_gate "${args[@]}"
         code=$?
+
+        if [ -n "${{ inputs.badge-output }}" ]; then
+          badge_args=(badge --output "${{ inputs.badge-output }}")
+          [ -f "ai-act-scan.json" ] && badge_args+=(--scan-json "ai-act-scan.json")
+          [ -n "${{ inputs.evidence-ledger }}" ] && [ -f "${{ inputs.evidence-ledger }}" ] && badge_args+=(--ledger "${{ inputs.evidence-ledger }}")
+          python3 -m ai_act_gate "${badge_args[@]}"
+        fi
 
         if [ -n "${{ inputs.annex-iv-output }}" ]; then
           annex_args=(annex-iv "${{ inputs.path }}" --output "${{ inputs.annex-iv-output }}")

@@ -8,3 +8,4 @@ build/
 *.sarif
 ai-act-report.md
 .ai-act-evidence/
+.wrangler/

@@ -11,6 +11,7 @@ import sys
 
 from . import __version__
 from .annex_iv import build_annex_iv_dict, render_annex_iv_markdown
+from .badge import DEFAULT_LABEL, compute_badge_status, render_badge_svg
 from .evidence import (
     append_ledger,
     latest_ledger_hash,
@@ -121,9 +122,10 @@ def _cmd_scan(args: argparse.Namespace) -> int:
     md_path.parent.mkdir(parents=True, exist_ok=True)
     md_path.write_text(markdown, encoding="utf-8")
 
-  if args.format == "json":
+  json_payload: str | None = None
+  if args.format == "json" or args.json_output:
     ts = entry["timestamp"] if entry else datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
-    print(json.dumps({
+    json_payload = json.dumps({
         "repository": Path(result.root).name,
         "timestamp": ts,
         "filesScanned": result.files_scanned,
@@ -155,7 +157,14 @@ def _cmd_scan(args: argparse.Namespace) -> int:
         "aibom": aibom.to_dict() if aibom else None,
         "evalSummary": eval_summary.to_dict() if eval_summary else None,
         "evidenceHash": entry["entryHash"] if entry else None,
-    }, indent=2))
+    }, indent=2)
+  if args.json_output and json_payload is not None:
+    json_path = Path(args.json_output)
+    json_path.parent.mkdir(parents=True, exist_ok=True)
+    json_path.write_text(json_payload + "\n", encoding="utf-8")
+
+  if args.format == "json" and json_payload is not None:
+    print(json_payload)
   elif args.format == "sarif":
     print(json.dumps(to_sarif(result), indent=2))
   else:
@@ -261,6 +270,31 @@ def _cmd_rollup(args: argparse.Namespace) -> int:
   return 1 if _should_fail(doc["summary"]["highestSeverity"], args.fail_on) else 0
 
 
+def _cmd_badge(args: argparse.Namespace) -> int:
+  signing_key = os.environ.get(args.signing_key_env) if args.signing_key_env else None
+  scan_path = Path(args.scan_json) if args.scan_json else None
+  ledger_path = Path(args.ledger) if args.ledger else None
+  message, color = compute_badge_status(
+      scan_json=scan_path,
+      ledger=ledger_path,
+      signing_key=signing_key,
+  )
+  svg = render_badge_svg(
+      label=args.label,
+      message=message,
+      color=color,
+      style=args.style,
+  )
+  if args.output == "-":
+    print(svg, end="")
+    return 0
+  out_path = Path(args.output)
+  out_path.parent.mkdir(parents=True, exist_ok=True)
+  out_path.write_text(svg, encoding="utf-8")
+  print(f"Wrote SVG badge to {out_path}")
+  return 0
+
+
 def _cmd_verify(args: argparse.Namespace) -> int:
   signing_key = os.environ.get(args.signing_key_env) if args.signing_key_env else None
   ok, errors = verify_ledger(Path(args.ledger), signing_key=signing_key)
@@ -311,6 +345,7 @@ def build_parser() -> argparse.ArgumentParser:
   p_scan.add_argument("--format", choices=("markdown", "json", "sarif"), default="markdown")
   p_scan.add_argument("--sarif-output", help="Write SARIF 2.1.0 report to file.")
   p_scan.add_argument("--markdown-output", help="Write Markdown PR report to file.")
+  p_scan.add_argument("--json-output", help="Write JSON scan report to file.")
   p_scan.add_argument("--evidence-ledger", help="Append hash-chained entry to JSONL ledger.")
   p_scan.add_argument(
       "--signing-key-env",
@@ -399,6 +434,22 @@ def build_parser() -> argparse.ArgumentParser:
       help="Exit non-zero when portfolio findings meet or exceed this severity (default: never).",
   )
   p_rollup.set_defaults(func=_cmd_rollup)
+
+  p_badge = sub.add_parser(
+      "badge",
+      help="Generate a self-contained shields-style SVG evidence badge.",
+  )
+  p_badge.add_argument("--scan-json", help="Optional scan JSON output file.")
+  p_badge.add_argument("--ledger", help="Optional JSONL evidence ledger to verify.")
+  p_badge.add_argument("--label", default=DEFAULT_LABEL, help=f"Left-hand badge label (default: '{DEFAULT_LABEL}').")
+  p_badge.add_argument("--style", choices=("flat", "flat-square"), default="flat", help="SVG badge style.")
+  p_badge.add_argument("--output", required=True, help="Output SVG file path (or '-' for stdout).")
+  p_badge.add_argument(
+      "--signing-key-env",
+      default="AI_ACT_SIGNING_KEY",
+      help="Env var holding optional HMAC-SHA256 signing key when verifying ledger.",
+  )
+  p_badge.set_defaults(func=_cmd_badge)
 
   p_verify = sub.add_parser("verify", help="Verify a hash-chained evidence JSONL ledger.")
   p_verify.add_argument("ledger", help="Path to JSONL evidence ledger.")

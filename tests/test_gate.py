@@ -9,8 +9,10 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 
 from ai_act_gate.annex_iv import build_annex_iv_dict, render_annex_iv_markdown
+from ai_act_gate.badge import compute_badge_status, render_badge_svg
 from ai_act_gate.cli import main
 from ai_act_gate.evidence import GENESIS_HASH, _canonical_json, _sha256_hex, append_ledger, render_markdown_report, verify_ledger
 from ai_act_gate.frameworks import CONTROLS_DISCLAIMER, parse_frameworks
@@ -447,13 +449,13 @@ class AiActGateTests(unittest.TestCase):
       self.assertEqual(rec["status"], "review")
       self.assertEqual(rec["findings"][0]["location"], "hr.py:7")
 
-  def test_version_is_040(self) -> None:
+  def test_version_is_050(self) -> None:
     buf = io.StringIO()
     with self.assertRaises(SystemExit) as ctx:
       with redirect_stdout(buf):
         main(["--version"])
     self.assertEqual(ctx.exception.code, 0)
-    self.assertIn("0.4.0", buf.getvalue())
+    self.assertIn("0.5.0", buf.getvalue())
 
   def test_cross_framework_mappings_and_filtering(self) -> None:
     self.assertEqual(parse_frameworks(["iso42001,nist-ai-rmf"]), ("iso42001", "nist-ai-rmf"))
@@ -845,6 +847,83 @@ class AiActGateTests(unittest.TestCase):
       ledger.write_text(json.dumps(entry, sort_keys=True) + "\n", encoding="utf-8")
       ok, errs = verify_ledger(ledger)
       self.assertTrue(ok, errs)
+
+  def test_badge_svg_statuses_xml_xss_and_cli(self) -> None:
+    with tempfile.TemporaryDirectory() as td:
+      tmp = Path(td)
+      clean_scan = tmp / "clean.json"
+      clean_scan.write_text(json.dumps({"counts": {"error": 0, "warning": 0, "note": 0}, "findings": []}), encoding="utf-8")
+      warn_scan = tmp / "warn.json"
+      warn_scan.write_text(json.dumps({"counts": {"error": 0, "warning": 2, "note": 0}, "findings": []}), encoding="utf-8")
+      err_scan = tmp / "err.json"
+      err_scan.write_text(json.dumps({"counts": {"error": 3, "warning": 1, "note": 0}, "findings": []}), encoding="utf-8")
+
+      repo_dir = tmp / "repo"
+      repo_dir.mkdir()
+      root = self._write_repo(repo_dir)
+      ledger = tmp / "ledger.jsonl"
+      res = scan_repository(root, manifest=load_manifest(root / "ai-act.config.json"))
+      append_ledger(ledger, res)
+      append_ledger(ledger, res)
+
+      tampered = tmp / "tampered.jsonl"
+      tampered.write_text(
+          ledger.read_text(encoding="utf-8").replace("Hiring Copilot", "Tampered"),
+          encoding="utf-8",
+      )
+
+      self.assertEqual(compute_badge_status(ledger=ledger), ("ledger verified (2)", "#2ea043"))
+      self.assertEqual(compute_badge_status(ledger=tampered), ("ledger tampered", "#e05d44"))
+      self.assertEqual(compute_badge_status(scan_json=clean_scan, ledger=tampered), ("ledger tampered", "#e05d44"))
+      self.assertEqual(compute_badge_status(scan_json=clean_scan), ("0 errors · ready", "#2ea043"))
+      self.assertEqual(compute_badge_status(scan_json=clean_scan, ledger=ledger), ("0 errors · ledger verified", "#2ea043"))
+      self.assertEqual(compute_badge_status(scan_json=warn_scan), ("review", "#dfb317"))
+      self.assertEqual(compute_badge_status(scan_json=warn_scan, ledger=ledger), ("review · ledger verified", "#dfb317"))
+      self.assertEqual(compute_badge_status(scan_json=err_scan, ledger=ledger), ("action required · 3 err", "#e05d44"))
+
+      with self.assertRaises(ValueError):
+        compute_badge_status()
+      self.assertEqual(main(["badge", "--output", str(tmp / "none.svg")]), 2)
+
+      for style in ("flat", "flat-square"):
+        msg, color = compute_badge_status(scan_json=warn_scan, ledger=ledger)
+        svg = render_badge_svg(
+            label='EU AI <script>"x"</script>',
+            message=msg,
+            color=color,
+            style=style,
+        )
+        parsed = ET.fromstring(svg)
+        self.assertEqual(parsed.attrib.get("role"), "img")
+        self.assertNotIn("<script>", svg)
+        self.assertIn("&lt;script&gt;", svg)
+        self.assertNotIn("href=", svg.lower())
+        self.assertNotIn("src=", svg.lower())
+        self.assertNotIn("https://", svg.lower())
+        for forbidden in ("compliant", "certified", "approved"):
+          self.assertNotIn(forbidden, svg.lower())
+
+      scan_json_out = tmp / "out" / "scan.json"
+      self.assertEqual(main(["scan", str(root), "--fail-on", "never", "--json-output", str(scan_json_out)]), 0)
+      self.assertTrue(scan_json_out.exists())
+
+      badge_out = tmp / "out" / "badge.svg"
+      self.assertEqual(main([
+          "badge",
+          "--scan-json", str(scan_json_out),
+          "--ledger", str(ledger),
+          "--style", "flat-square",
+          "--output", str(badge_out),
+      ]), 0)
+      badge_svg = badge_out.read_text(encoding="utf-8")
+      ET.fromstring(badge_svg)
+      self.assertIn("action required", badge_svg)
+
+      buf = io.StringIO()
+      with redirect_stdout(buf):
+        self.assertEqual(main(["badge", "--ledger", str(ledger), "--output", "-"]), 0)
+      ET.fromstring(buf.getvalue())
+      self.assertIn("ledger verified (2)", buf.getvalue())
 
 
 if __name__ == "__main__":
